@@ -56,6 +56,27 @@ chép báo cáo**. It copies a report ready to paste into a chat:
 Close that panel while judging how typing feels: it re-renders on every
 keystroke.
 
+### Smoke test
+
+Before reaching for a phone, with the dev server running:
+
+```sh
+yarn workspace editor-playground smoke     # or: smoke http://<address>:5180/
+```
+
+It drives two emulated phones and fails on any page error:
+
+- Chromium as a Pixel 7 types Telex the way Gboard sends it, through CDP IME
+  composition: the composing word is replaced on every keystroke, then
+  committed. It types into the empty editor, with bold pending and after
+  Markdown shortcuts, and also checks @mentions, the insert sheet and
+  checkboxes.
+- WebKit as an iPhone 15 covers typing, the dock and checkboxes.
+
+Without Playwright's own Chromium build it uses the installed Google Chrome;
+`yarn playwright install webkit` fetches WebKit. Emulation has no on-screen
+keyboard and no real IME: it catches breakage, the device script decides.
+
 ## What it is not
 
 Not the Zira editor. The real UI is built in zira-client, with uploads,
