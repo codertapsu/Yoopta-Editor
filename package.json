@@ -5,6 +5,7 @@
     "packages/marks",
     "packages/core/*",
     "packages/themes/*",
+    "packages/next/*",
     "web/*"
   ],
   "private": true,
