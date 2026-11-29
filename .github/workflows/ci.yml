@@ -6,7 +6,7 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [master, next]
   pull_request:
   workflow_dispatch:
 
@@ -67,3 +67,26 @@ jobs:
 
       - name: Pack (dry run)
         run: node scripts/pack-fork.mjs --dry-run --skip-build --allow-dirty
+
+      # The first-party `zdoc` track (packages/next/*) exists only on the
+      # branches that carry it, so each step is a no-op elsewhere.
+      - name: Build the zdoc track
+        run: |
+          if [ ! -d packages/next ]; then echo "No packages/next on this branch."; exit 0; fi
+          yarn turbo run build --filter='./packages/next/*'
+
+      # Same defect class as the slate check above, for the new stack: every
+      # ProseMirror, Tiptap and Yjs import must stay external so the app owns
+      # the single copy. These strings exist only inside those libraries.
+      - name: Check the zdoc track bundles no ProseMirror or Yjs
+        run: |
+          if [ ! -d packages/next ]; then exit 0; fi
+          if grep -rlE "Invalid content for node|Yjs was already imported" packages/next/*/dist; then
+            echo "::error::a packages/next build bundles ProseMirror or Yjs — keep them in peerDependencies"
+            exit 1
+          fi
+
+      - name: Pack the zdoc track (dry run)
+        run: |
+          if [ ! -d packages/next ]; then exit 0; fi
+          node scripts/pack-fork.mjs --track zdoc --dry-run --skip-build --allow-dirty

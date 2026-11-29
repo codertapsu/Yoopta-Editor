@@ -9,10 +9,20 @@ name: Fork release
 #
 # `bump_revision` defaults to true for the same reason — each build needs its own
 # tag and filenames.
+#
+# `track` picks the package line (fork.config.json). A semver track such as
+# `zdoc` takes its version from package.json — commit the bump first
+# (`yarn fork:revision --track zdoc <version>`); the revision inputs apply to
+# the Yoopta track only. Run it on the track's branch: packing refuses others.
 
 on:
   workflow_dispatch:
     inputs:
+      track:
+        description: 'Release track to build'
+        type: choice
+        options: [yoopta, zdoc]
+        default: yoopta
       bump_revision:
         description: 'Bump the fork revision before packing'
         type: boolean
@@ -57,6 +67,7 @@ jobs:
         run: yarn test:run
 
       - name: Set revision
+        if: inputs.track == 'yoopta'
         run: |
           if [ -n "${{ inputs.revision }}" ]; then
             yarn fork:revision "${{ inputs.revision }}"
@@ -67,6 +78,7 @@ jobs:
           fi
 
       - name: Commit the revision bump
+        if: inputs.track == 'yoopta'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -78,28 +90,41 @@ jobs:
             git push
           fi
 
+      - name: Resolve the track's output directory
+        id: track
+        run: |
+          OUT=$(node --input-type=module -e "import { loadTrack } from './scripts/fork-utils.mjs'; console.log(loadTrack('${{ inputs.track }}').outDir)")
+          echo "out_dir=$OUT" >> "$GITHUB_OUTPUT"
+
       # Runs after the commit so the recorded provenance SHA is the published one
       - name: Build and pack
-        run: yarn fork:pack
+        run: yarn fork:pack --track ${{ inputs.track }}
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: yarn fork:publish ${{ inputs.draft && '--draft' || '' }}
+        run: yarn fork:publish --track ${{ inputs.track }} ${{ inputs.draft && '--draft' || '' }}
 
       - name: Commit the dependency manifest
+        env:
+          OUT_DIR: ${{ steps.track.outputs.out_dir }}
         run: |
-          git add dist-packages
+          # Also set here: the bump step that sets it is skipped on semver tracks.
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$OUT_DIR"
           if git diff --staged --quiet; then
             echo "Manifest unchanged."
             exit 0
           fi
-          git commit -m "chore(fork): manifest for $(node -p "require('./dist-packages/manifest.json').releaseTag")"
+          git commit -m "chore(fork): manifest for $(node -p "require('./$OUT_DIR/manifest.json').releaseTag")"
           git push
 
       - name: Summary
+        env:
+          OUT_DIR: ${{ steps.track.outputs.out_dir }}
         run: |
-          TAG=$(node -p "require('./dist-packages/manifest.json').releaseTag")
+          TAG=$(node -p "require('./$OUT_DIR/manifest.json').releaseTag")
           {
             echo "### Released \`$TAG\`"
             echo
@@ -108,7 +133,7 @@ jobs:
             echo "<details><summary>package.json block</summary>"
             echo
             echo '```json'
-            node -p "JSON.stringify(require('./dist-packages/dependencies.json').dependencies, null, 2)"
+            node -p "JSON.stringify(require('./$OUT_DIR/dependencies.json').dependencies, null, 2)"
             echo '```'
             echo
             echo "</details>"
