@@ -21,5 +21,21 @@
   "branch": "master",
   "outDir": "dist-packages",
   "urlStrategy": "release",
-  "releaseTagPrefix": "v"
+  "releaseTagPrefix": "v",
+  "tracks": {
+    "zdoc": {
+      "$comment": [
+        "First-party packages of the single-surface editor that replaces Yoopta (see FORK.md).",
+        "Plain semver from each package.json, set with `yarn fork:revision --track zdoc <version>`.",
+        "Released only from `branch`; tags are `zdoc-v<version>`, so they never collide with v<upstream>-codertapsu.N."
+      ],
+      "title": "Zira editor",
+      "scope": "@codertapsu/",
+      "canonicalPackage": "@codertapsu/editor-core",
+      "branch": "next",
+      "outDir": "dist-zdoc",
+      "releaseTagPrefix": "zdoc-v",
+      "buildLayers": [["packages/next/core"]]
+    }
+  }
 }

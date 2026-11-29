@@ -3,7 +3,12 @@
  * Builds every publishable Yoopta package and packs it into `dist-packages/`
  * as a tarball installable directly from a URL — no registry involved.
  *
- *   node scripts/pack-fork.mjs [--skip-build] [--dry-run] [--allow-dirty] [--only a,b]
+ *   node scripts/pack-fork.mjs [--track <name>] [--skip-build] [--dry-run] [--allow-dirty]
+ *                              [--allow-branch] [--only a,b]
+ *
+ * `--track` selects the release track (see fork.config.json): `yoopta`, the
+ * default, packs the upstream fork as `<upstream>-<tag>.<revision>`; a semver
+ * track such as `zdoc` packs its own scope with the versions in package.json.
  *
  * Three things make the output installable and safe:
  *
@@ -27,16 +32,17 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
-  BUILD_LAYERS,
   ROOT,
-  forkVersion,
+  currentBranch,
   gitInfo,
   listPackages,
-  loadForkConfig,
+  loadTrack,
+  packageVersion,
   releaseTag,
   run,
   tarballFileName,
   tarballUrl,
+  trackFromArgs,
   tryRun,
 } from './fork-utils.mjs';
 
@@ -44,13 +50,15 @@ const args = process.argv.slice(2);
 const skipBuild = args.includes('--skip-build');
 const dryRun = args.includes('--dry-run');
 const allowDirty = args.includes('--allow-dirty');
+const allowBranch = args.includes('--allow-branch');
 const onlyArg = args.indexOf('--only');
 const only = onlyArg !== -1 ? (args[onlyArg + 1] ?? '').split(',').filter(Boolean) : null;
 
-const config = loadForkConfig();
-const outDir = join(ROOT, config.outDir);
+const track = loadTrack(trackFromArgs(args));
+const { config } = track;
+const outDir = join(ROOT, track.outDir);
 
-const allPackages = listPackages();
+const allPackages = listPackages(track);
 const packages = only ? allPackages.filter((p) => only.includes(p.name)) : allPackages;
 
 if (packages.length === 0) {
@@ -58,18 +66,24 @@ if (packages.length === 0) {
   process.exit(1);
 }
 
-const tag = releaseTag(config, allPackages);
+const tag = releaseTag(track, allPackages);
 const git = gitInfo();
+const branch = currentBranch();
 
-/** name -> forked version, needed to build URLs for cross-package deps */
-const versions = new Map(allPackages.map((p) => [p.name, forkVersion(p.version, config)]));
+/** name -> published version, needed to build URLs for cross-package deps */
+const versions = new Map(allPackages.map((p) => [p.name, packageVersion(p.pkg, track)]));
 
-console.log(`\nFork tag     : ${config.tag}`);
-console.log(`Revision     : ${config.revision}`);
+console.log(`\nTrack        : ${track.name}`);
+if (track.versioning === 'fork') {
+  console.log(`Fork tag     : ${config.tag}`);
+  console.log(`Revision     : ${config.revision}`);
+}
 console.log(`Release tag  : ${tag}`);
-console.log(`URL strategy : ${config.urlStrategy}`);
-console.log(`Example URL  : ${tarballUrl('@yoopta/editor', versions.get('@yoopta/editor'), config, tag)}`);
-console.log(`Source       : ${git.shortCommit ?? 'unknown'}${git.dirty ? ' (dirty)' : ''}`);
+console.log(`URL strategy : ${track.urlStrategy}`);
+console.log(
+  `Example URL  : ${tarballUrl(track.canonicalPackage, versions.get(track.canonicalPackage), track, tag)}`,
+);
+console.log(`Source       : ${git.shortCommit ?? 'unknown'}${git.dirty ? ' (dirty)' : ''} on ${branch ?? 'a detached HEAD'}`);
 console.log(`Packages     : ${packages.length}${only ? ` (filtered from ${allPackages.length})` : ''}\n`);
 
 // --- Guards ------------------------------------------------------------------
@@ -80,14 +94,27 @@ if (git.dirty && !allowDirty && !dryRun) {
   process.exit(1);
 }
 
+// Each track releases from one branch. Packing the Yoopta track from `next`, say,
+// would bump a revision that master bumps independently, and the two lines would
+// publish the same `v<upstream>-<tag>.<n>` tag from different commits.
+if (!dryRun && !allowBranch && branch !== track.branch) {
+  console.error(`Track "${track.name}" releases from "${track.branch}", but this is ${branch ?? 'a detached HEAD'}.`);
+  console.error('Switch branches, or pass --allow-branch for a local test build.\n');
+  process.exit(1);
+}
+
 // Republishing an existing tag would serve different bytes from URLs consumers
-// have already pinned. Bump the revision instead.
-if (!dryRun && config.urlStrategy === 'release') {
-  const existing = tryRun('gh', ['release', 'view', tag, '--repo', config.repository, '--json', 'tagName']);
+// have already pinned. Bump the version instead.
+if (!dryRun && track.urlStrategy === 'release') {
+  const existing = tryRun('gh', ['release', 'view', tag, '--repo', track.repository, '--json', 'tagName']);
   if (existing) {
-    console.error(`Release ${tag} already exists on ${config.repository}.`);
+    console.error(`Release ${tag} already exists on ${track.repository}.`);
     console.error('Republishing it would break installs that pinned its integrity hash.');
-    console.error('Run `yarn fork:revision` to bump, then pack again.\n');
+    console.error(
+      track.versioning === 'fork'
+        ? 'Run `yarn fork:revision` to bump, then pack again.\n'
+        : `Run \`yarn fork:revision --track ${track.name} <next version>\`, then pack again.\n`,
+    );
     process.exit(1);
   }
 }
@@ -97,7 +124,7 @@ if (!dryRun && config.urlStrategy === 'release') {
 if (!skipBuild) {
   console.log('Building in dependency order (turbo cannot infer it — intra-repo links are peerDependencies)\n');
   run('yarn', ['clean']);
-  for (const layer of BUILD_LAYERS) {
+  for (const layer of track.buildLayers) {
     run('yarn', ['turbo', 'run', 'build', ...layer.flatMap((glob) => ['--filter', `./${glob}`])]);
   }
 } else {
@@ -115,7 +142,7 @@ function rewriteDeps(block) {
 
   for (const [dep, range] of Object.entries(block)) {
     if (!versions.has(dep)) continue;
-    next[dep] = tarballUrl(dep, versions.get(dep), config, tag);
+    next[dep] = tarballUrl(dep, versions.get(dep), track, tag);
     changed.push(`${dep}: ${range} -> tarball`);
   }
 
@@ -154,9 +181,9 @@ try {
     if (peers.next) forked.peerDependencies = peers.next;
 
     // Point consumers at the fork, not upstream
-    forked.repository = { type: 'git', url: `git+https://github.com/${config.repository}.git` };
-    forked.homepage = `https://github.com/${config.repository}#readme`;
-    forked.bugs = { url: `https://github.com/${config.repository}/issues` };
+    forked.repository = { type: 'git', url: `git+https://github.com/${track.repository}.git` };
+    forked.homepage = `https://github.com/${track.repository}#readme`;
+    forked.bugs = { url: `https://github.com/${track.repository}/issues` };
 
     // Upstream's `prepublishOnly: yarn build` would re-run rollup inside the
     // package; this script builds explicitly above instead.
@@ -165,15 +192,25 @@ try {
       delete forked.scripts.prepublishOnly;
     }
 
-    forked.yooptaFork = {
-      tag: config.tag,
-      revision: config.revision,
-      releaseTag: tag,
-      upstreamVersion: pkg.version,
-      upstreamRepository: config.upstreamRepository ?? null,
-      builtFrom: config.repository,
-      commit: git.commit,
-    };
+    if (track.versioning === 'fork') {
+      forked.yooptaFork = {
+        tag: config.tag,
+        revision: config.revision,
+        releaseTag: tag,
+        upstreamVersion: pkg.version,
+        upstreamRepository: config.upstreamRepository ?? null,
+        builtFrom: config.repository,
+        commit: git.commit,
+      };
+    } else {
+      forked.forkRelease = {
+        track: track.name,
+        releaseTag: tag,
+        builtFrom: track.repository,
+        branch,
+        commit: git.commit,
+      };
+    }
 
     const rewrites = [...deps.changed, ...peers.changed];
     console.log(`• ${name}@${version}`);
@@ -184,7 +221,7 @@ try {
       version,
       upstreamVersion: pkg.version,
       tarball: tarballFileName(name, version),
-      url: tarballUrl(name, version, config, tag),
+      url: tarballUrl(name, version, track, tag),
     };
 
     if (dryRun) {
@@ -213,11 +250,11 @@ writeFileSync(
   join(outDir, 'manifest.json'),
   `${JSON.stringify(
     {
-      tag: config.tag,
-      revision: config.revision,
+      track: track.name,
+      ...(track.versioning === 'fork' ? { tag: config.tag, revision: config.revision } : {}),
       releaseTag: tag,
-      urlStrategy: config.urlStrategy,
-      repository: config.repository,
+      urlStrategy: track.urlStrategy,
+      repository: track.repository,
       commit: git.commit,
       packages: manifest,
     },
@@ -228,9 +265,7 @@ writeFileSync(
 
 writeFileSync(join(outDir, 'dependencies.json'), `${JSON.stringify({ dependencies }, null, 2)}\n`);
 
-writeFileSync(
-  join(outDir, 'README.md'),
-  `# Yoopta fork packages — \`${tag}\`
+const yooptaReadme = `# Yoopta fork packages — \`${tag}\`
 
 Generated by \`yarn fork:pack\` — do not edit by hand.
 
@@ -243,7 +278,7 @@ Copy the block from [dependencies.json](./dependencies.json) into your app's
 \`package.json\`, then reinstall.
 
 The tarballs themselves are published as assets on the
-[\`${tag}\`](https://github.com/${config.repository}/releases/tag/${tag}) release —
+[\`${tag}\`](https://github.com/${track.repository}/releases/tag/${tag}) release —
 they are deliberately **not** committed to git, so the repository does not grow by
 several MB per release.
 
@@ -254,8 +289,34 @@ several MB per release.
   \`@yoopta/editor\`, which breaks React context and Slate's DOM lookups.
 - **Never republish a release tag.** Bump \`revision\` in \`fork.config.json\`
   instead — npm caches by URL and lockfiles pin an integrity hash.
-`,
-);
+`;
 
-console.log(`\n✔ ${manifest.length} tarballs written to ${config.outDir}/`);
-console.log(`\nNext: yarn fork:publish   # creates release ${tag} with these assets\n`);
+const trackReadme = `# ${track.title} packages — \`${tag}\`
+
+Generated by \`yarn fork:pack --track ${track.name}\` — do not edit by hand.
+
+Built from \`${track.branch}\` at commit \`${git.shortCommit ?? 'unknown'}\`.
+
+## Install
+
+Copy the block from [dependencies.json](./dependencies.json) into your app's
+\`package.json\`, then reinstall. Install every peer dependency listed in each
+package's \`package.json\` at the exact version given — they are deliberately
+not bundled, so the app keeps a single copy of each.
+
+The tarballs are published as assets on the
+[\`${tag}\`](https://github.com/${track.repository}/releases/tag/${tag}) release.
+
+## Rules
+
+- **Upgrade every \`${track.scope}*\` entry together.**
+- **Never republish a release tag.** Bump the version instead
+  (\`yarn fork:revision --track ${track.name} <version>\`) — npm caches by URL and
+  lockfiles pin an integrity hash.
+`;
+
+writeFileSync(join(outDir, 'README.md'), track.versioning === 'fork' ? yooptaReadme : trackReadme);
+
+const trackFlag = track.versioning === 'fork' ? '' : ` --track ${track.name}`;
+console.log(`\n✔ ${manifest.length} tarballs written to ${track.outDir}/`);
+console.log(`\nNext: yarn fork:publish${trackFlag}   # creates release ${tag} with these assets\n`);
