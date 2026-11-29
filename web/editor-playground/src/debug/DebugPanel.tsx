@@ -1,0 +1,127 @@
+import { docMentionIds, docToHtml, docToText } from '@codertapsu/editor-core';
+import { useEditorState, type Editor } from '@tiptap/react';
+import { useState } from 'react';
+
+import type { ViewportMetrics } from '../mobile/use-viewport';
+import { useStore } from '../store';
+import { CHECKS, checkResults, type CheckResult } from './checklist';
+import { inputLog } from './input-log';
+
+/** Copy without the async Clipboard API, which needs a secure context (LAN is plain http). */
+function copyText(value: string): boolean {
+  const area = document.createElement('textarea');
+  area.value = value;
+  area.setAttribute('readonly', '');
+  area.style.position = 'fixed';
+  area.style.opacity = '0';
+  document.body.appendChild(area);
+  area.select();
+  const copied = document.execCommand('copy');
+  area.remove();
+  return copied;
+}
+
+export function Checklist() {
+  const results = useStore(checkResults);
+  const mark = (id: string, result: CheckResult) => {
+    const next = { ...results };
+    if (next[id] === result) delete next[id];
+    else next[id] = result;
+    checkResults.set(next);
+  };
+
+  return (
+    <ol className="checks">
+      {CHECKS.map((check) => (
+        <li key={check.id} data-result={results[check.id] ?? 'open'}>
+          <div>
+            <strong>{check.title}</strong>
+            <p>{check.how}</p>
+          </div>
+          <div className="checks__actions">
+            <button
+              type="button"
+              aria-pressed={results[check.id] === 'pass'}
+              onClick={() => mark(check.id, 'pass')}>
+              Đạt
+            </button>
+            <button
+              type="button"
+              aria-pressed={results[check.id] === 'fail'}
+              onClick={() => mark(check.id, 'fail')}>
+              Lỗi
+            </button>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function DebugPanel({ editor, metrics }: { editor: Editor; metrics: ViewportMetrics }) {
+  const events = useStore(inputLog);
+  const results = useStore(checkResults);
+  const [copied, setCopied] = useState<string | null>(null);
+  const doc = useEditorState({ editor, selector: ({ editor: e }) => e.getJSON() });
+
+  const report = () =>
+    JSON.stringify(
+      {
+        when: new Date().toISOString(),
+        userAgent: navigator.userAgent,
+        viewport: metrics,
+        checks: results,
+        text: docToText(doc),
+        mentions: docMentionIds(doc),
+        events: events.slice(-40),
+        doc,
+      },
+      null,
+      2,
+    );
+
+  return (
+    <div className="debug">
+      <dl className="debug__metrics">
+        <dt>innerHeight</dt>
+        <dd>{metrics.innerHeight}</dd>
+        <dt>visualViewport</dt>
+        <dd>
+          {metrics.height} (offsetTop {metrics.offsetTop})
+        </dd>
+        <dt>keyboard</dt>
+        <dd>
+          {metrics.keyboardOpen ? 'open' : 'closed'} · inset {metrics.inset}px
+        </dd>
+        <dt>pointer</dt>
+        <dd>{metrics.coarsePointer ? 'coarse (touch)' : 'fine'}</dd>
+      </dl>
+
+      <button
+        type="button"
+        className="debug__copy"
+        onClick={() =>
+          setCopied(
+            copyText(report()) ? 'Đã sao chép báo cáo — dán vào chat.' : 'Không sao chép được.',
+          )
+        }>
+        Sao chép báo cáo
+      </button>
+      {copied && <p className="debug__note">{copied}</p>}
+
+      <h3>Sự kiện bàn phím (mới nhất cuối)</h3>
+      <pre className="debug__log">
+        {events.length === 0
+          ? 'Gõ vào ô soạn thảo để thấy sự kiện.'
+          : events.map((e) => `${e.t}  ${e.type.padEnd(17)} ${e.detail}`).join('\n')}
+      </pre>
+
+      <h3>Văn bản thuần (docToText)</h3>
+      <pre className="debug__out">{docToText(doc) || '—'}</pre>
+      <h3>Người được nhắc</h3>
+      <pre className="debug__out">{docMentionIds(doc).join(', ') || '—'}</pre>
+      <h3>HTML tĩnh (docToHtml)</h3>
+      <pre className="debug__out">{docToHtml(doc)}</pre>
+    </div>
+  );
+}

@@ -1,0 +1,553 @@
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --accent: #2563eb;
+  --soft: #eef2ff;
+  --chip: #e0e7ff;
+  --dock: #f8fafc;
+  --pass: #16a34a;
+  --fail: #dc2626;
+  font: 16px/1.55 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
+    sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111418;
+    --fg: #e6e8eb;
+    --muted: #9aa3af;
+    --line: #2a3038;
+    --accent: #7aa2ff;
+    --soft: #172036;
+    --chip: #1e2a4a;
+    --dock: #1a1f26;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 12px) max(16px, env(safe-area-inset-right)) 32px
+    max(16px, env(safe-area-inset-left));
+}
+
+.page__header h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+
+.page__header p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.page__actions button,
+.debug__copy {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+/* --- the editing surface ------------------------------------------------- */
+
+.surface {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 14px;
+  margin-bottom: 16px;
+}
+
+.zdoc {
+  min-height: 45vh;
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 8px 0 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.zdoc > * + * {
+  margin-top: 0.6em;
+}
+
+.zdoc p {
+  margin: 0;
+}
+
+.zdoc h1,
+.zdoc h2,
+.zdoc h3 {
+  line-height: 1.3;
+  margin: 0.8em 0 0.3em;
+}
+
+.zdoc [data-indent='1'] {
+  margin-inline-start: 1.5em;
+}
+.zdoc [data-indent='2'] {
+  margin-inline-start: 3em;
+}
+.zdoc [data-indent='3'] {
+  margin-inline-start: 4.5em;
+}
+
+.zdoc p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--muted);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.zdoc ul,
+.zdoc ol {
+  padding-inline-start: 1.4em;
+  margin: 0;
+}
+
+.zdoc ul[data-type='taskList'] {
+  list-style: none;
+  padding-inline-start: 0;
+}
+
+.zdoc ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* The checkbox gets a 44px hit area without growing the line. */
+.zdoc ul[data-type='taskList'] li > label {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-height: 32px;
+  margin: -4px 0 -4px -4px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.zdoc ul[data-type='taskList'] input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.zdoc ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.zdoc ul[data-type='taskList'] li > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.zdoc .mention {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--accent);
+  white-space: nowrap;
+  -webkit-touch-callout: none;
+}
+
+.zdoc a {
+  color: var(--accent);
+}
+
+.zdoc blockquote {
+  margin: 0;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--line);
+  color: var(--muted);
+}
+
+.zdoc pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  overflow-x: auto;
+  white-space: pre;
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.zdoc code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.92em;
+}
+
+.zdoc [data-type='callout'] {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--soft);
+  border-inline-start: 4px solid var(--accent);
+}
+
+.zdoc details {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.zdoc hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.zdoc img,
+.zdoc video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 10px;
+  -webkit-touch-callout: none;
+}
+
+/* Wide tables scroll sideways inside the page instead of widening it. */
+.zdoc table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.zdoc th,
+.zdoc td {
+  min-width: 96px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.zdoc th {
+  background: var(--soft);
+  text-align: start;
+}
+
+.zdoc .selectedCell {
+  background: var(--chip);
+}
+
+/* --- keyboard dock --------------------------------------------------------- */
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  height: 56px;
+  padding: 0 6px;
+  background: var(--dock);
+  border-top: 1px solid var(--line);
+}
+
+.dock::-webkit-scrollbar {
+  display: none;
+}
+
+.dock--keyboard {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  will-change: transform;
+}
+
+/* With the keyboard down, stay clear of the home indicator. */
+.dock--keyboard.dock--resting {
+  height: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.dock--top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  border-top: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0 -16px 8px;
+}
+
+.dock__button {
+  flex: 0 0 auto;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font-size: 17px;
+  touch-action: manipulation;
+}
+
+.dock__button[aria-pressed='true'] {
+  background: var(--chip);
+  color: var(--accent);
+}
+
+.dock__button:disabled {
+  opacity: 0.35;
+}
+
+.dock__divider {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 24px;
+  margin: 0 4px;
+  background: var(--line);
+}
+
+/* --- @mention list ----------------------------------------------------------- */
+
+.suggest {
+  position: fixed;
+  left: 8px;
+  right: 8px;
+  z-index: 31;
+  max-height: 40vh;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 4px;
+  max-width: 520px;
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}
+
+.suggest button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: start;
+}
+
+.suggest li[aria-selected='true'] button {
+  background: var(--soft);
+}
+
+.suggest__avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--chip);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* --- insert sheet -------------------------------------------------------------- */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgb(0 0 0 / 35%);
+}
+
+.sheet__panel {
+  position: relative;
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-radius: 18px 18px 0 0;
+}
+
+.sheet__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 48px;
+}
+
+.sheet__close {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+}
+
+.sheet__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  text-align: start;
+}
+
+.sheet__item small {
+  color: var(--muted);
+}
+
+/* --- panels: checklist and debug ------------------------------------------------- */
+
+.panel {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 4px 12px;
+}
+
+.panel > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.checks {
+  margin: 0;
+  padding: 0 0 8px 1.2em;
+}
+
+.checks li {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.checks li p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.checks li[data-result='pass'] strong {
+  color: var(--pass);
+}
+
+.checks li[data-result='fail'] strong {
+  color: var(--fail);
+}
+
+.checks__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checks__actions button {
+  min-width: 56px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  font-size: 14px;
+}
+
+.checks__actions button[aria-pressed='true'] {
+  background: var(--chip);
+}
+
+.debug h3 {
+  margin: 16px 0 6px;
+  font-size: 14px;
+}
+
+.debug__metrics {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0 12px;
+  font-size: 14px;
+}
+
+.debug__metrics dt {
+  color: var(--muted);
+}
+
+.debug__metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug__note {
+  margin: 6px 0 0;
+  color: var(--pass);
+  font-size: 14px;
+}
+
+.debug__log,
+.debug__out {
+  max-height: 30vh;
+  overflow: auto;
+  margin: 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--soft);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- Same as zira-client's index.html. `?iw=resizes-content` adds Chrome's
+         interactive-widget mode so the two keyboard behaviours can be compared. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <script>
+      (function () {
+        var mode = new URLSearchParams(location.search).get('iw');
+        if (
+          mode === 'resizes-content' ||
+          mode === 'resizes-visual' ||
+          mode === 'overlays-content'
+        ) {
+          var meta = document.querySelector('meta[name=viewport]');
+          meta.setAttribute(
+            'content',
+            meta.getAttribute('content') + ', interactive-widget=' + mode,
+          );
+        }
+      })();
+    </script>
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111418" media="(prefers-color-scheme: dark)" />
+    <!-- No favicon request, so no 404 in the device logs. -->
+    <link rel="icon" href="data:," />
+    <title>Trình soạn thảo mới — thử trên điện thoại</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

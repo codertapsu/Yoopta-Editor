@@ -1,0 +1,68 @@
+# editor-playground
+
+A test bench for the new editor on real phones: `@codertapsu/editor-core` (the
+Tiptap 3 schema on branch `next`) with the mobile UI the Zira editor is getting —
+one editing surface, a toolbar docked on the keyboard, an insert sheet and
+@mentions.
+
+No Zira code, data, login or backend. Vite serves it from this machine on the
+local network, so a phone on the same Wi-Fi can open it. It answers one question
+before any Zira UI is built: does typing Vietnamese — Telex, VNI, autocorrect,
+dictation, paste — work in Safari, Chrome and the Zalo and Telegram in-app
+browsers?
+
+## Run it
+
+```sh
+yarn install                           # once, at the repo root
+yarn workspace editor-playground dev
+```
+
+Vite prints a `Network:` address such as `http://192.168.1.23:5180/` (the Wi-Fi
+one, usually `en0`). On a phone on the same Wi-Fi:
+
+- **Safari or Chrome:** open the address.
+- **Zalo or Telegram:** send the address to yourself (Zalo: _Cloud của tôi_;
+  Telegram: _Saved Messages_) and tap it. It opens in the app's in-app browser —
+  the same engine as its Mini App webview (WKWebView on iOS, Android System
+  WebView), but not the same container: a Mini App's viewport and keyboard
+  handling can still differ.
+
+The page imports editor-core's TypeScript source, not its build: editing
+`packages/next/core/src` reloads the phone.
+
+| Address suffix        | Effect                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `?dock=top`           | Start with the toolbar pinned to the top instead of on the keyboard — the fallback for hosts whose keyboard covers a bottom bar.                        |
+| `?iw=resizes-content` | Add `interactive-widget=resizes-content` to the viewport meta (Chrome, Android) to compare keyboard modes. `resizes-visual` and `overlays-content` too. |
+
+**The phone can't open it?** Both devices must be on the same network, and guest
+Wi-Fi often isolates devices. On iOS an app needs Local Network access
+(_Settings → Privacy & Security → Local Network_). If an app still can't reach
+it, serve the page through an HTTPS tunnel for that app.
+
+## Test
+
+The page carries the device script: run each case, then tap **Đạt** (pass) or
+**Lỗi** (fail). When something fails, open **Gỡ lỗi và báo cáo** and tap **Sao
+chép báo cáo**. It copies a report ready to paste into a chat:
+
+- the browser;
+- the viewport and keyboard numbers;
+- the case results;
+- the last 40 input events (keydown, beforeinput, composition, transactions);
+- the document.
+
+Close that panel while judging how typing feels: it re-renders on every
+keystroke.
+
+## What it is not
+
+Not the Zira editor. The real UI is built in zira-client, with uploads,
+collaboration, theming and i18n; none of that is here. What carries over is
+this behaviour:
+
+- toolbar taps that keep the keyboard open;
+- a sheet choice that reopens it on iOS;
+- a checkbox tap that does not open it;
+- suggestions read from the document, never from key events.

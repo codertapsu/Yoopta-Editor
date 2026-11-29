@@ -12,7 +12,7 @@
   "scripts": {
     "dev": "turbo run dev start --filter=next-app-example",
     "dev:all": "turbo run start dev --parallel",
-    "build": "yarn clean && turbo run build --filter=!next-app-example",
+    "build": "yarn clean && turbo run build --filter=!next-app-example --filter=!editor-playground",
     "clean": "find ./packages -type d -name dist -exec rm -rf {} +",
     "test": "vitest",
     "test:run": "vitest run",
@@ -29,7 +29,7 @@
     "format": "yarn prettier",
     "changeset": "changeset",
     "version": "changeset version",
-    "release": "yarn clean && turbo run build --filter=!next-app-example && changeset publish",
+    "release": "yarn clean && turbo run build --filter=!next-app-example --filter=!editor-playground && changeset publish",
     "prepare": "husky",
     "fork:pack": "node scripts/pack-fork.mjs",
     "fork:pack:quick": "node scripts/pack-fork.mjs --skip-build",
