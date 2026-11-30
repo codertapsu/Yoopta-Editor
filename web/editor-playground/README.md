@@ -47,11 +47,18 @@ The page carries the device script: run each case, then tap **Đạt** (pass) or
 **Lỗi** (fail). When something fails, open **Gỡ lỗi và báo cáo** and tap **Sao
 chép báo cáo**. It copies a report ready to paste into a chat:
 
-- the browser;
-- the viewport and keyboard numbers;
+- the browser and the address options;
+- the viewport and keyboard numbers, and the safe-area inset;
 - the case results;
 - the last 40 input events (keydown, beforeinput, composition, transactions);
+- the last 40 viewport changes, each with the gap between the docked bar and
+  the keyboard (positive is a gap, negative an overlap);
 - the document.
+
+The log, the trace and the marks live in the tab's session storage, so they
+survive the reloads Android does when you switch apps (to change keyboards, or
+to paste the report). Each load is logged as a `page` event. **Xoá nhật ký**
+clears the log and the trace before you reproduce something.
 
 Close that panel while judging how typing feels: it re-renders on every
 keystroke.
@@ -74,7 +81,8 @@ It drives two emulated phones and fails on any page error:
 - Chromium again with a stubbed visual viewport: the bar must sit on the
   keyboard in the same frame, to the fraction of a pixel, also with the view
   panned or the layout viewport shrunk (WebViews); the @ list rides above it; a
-  tap at the bottom of the page while typing lands where it was aimed.
+  tap at the bottom of the page while typing lands where it was aimed; the log
+  and the marks survive a reload.
 - WebKit as an iPhone 15 covers typing, the dock and checkboxes.
 
 Without Playwright's own Chromium build it uses the installed Google Chrome;

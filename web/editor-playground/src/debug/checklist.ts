@@ -1,4 +1,4 @@
-import { createStore } from '../store';
+import { createSessionStore } from '../store';
 
 export interface Check {
   id: string;
@@ -77,4 +77,7 @@ export const CHECKS: Check[] = [
 
 export type CheckResult = 'pass' | 'fail';
 
-export const checkResults = createStore<Record<string, CheckResult>>({});
+export const checkResults = createSessionStore<Record<string, CheckResult>>(
+  'playground:checks',
+  {},
+);

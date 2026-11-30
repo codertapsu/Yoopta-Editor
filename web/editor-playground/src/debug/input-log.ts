@@ -1,4 +1,4 @@
-import { createStore } from '../store';
+import { createSessionStore } from '../store';
 
 export interface LoggedEvent {
   /** ms since the page loaded */
@@ -10,12 +10,25 @@ export interface LoggedEvent {
 const LIMIT = 80;
 
 /** The last events the editor received — what a tester copies into a bug report. */
-export const inputLog = createStore<LoggedEvent[]>([]);
+export const inputLog = createSessionStore<LoggedEvent[]>('playground:input-log', []);
 
 export function logEvent(type: string, detail: string): void {
   inputLog.set(
     [...inputLog.get(), { t: Math.round(performance.now()), type, detail }].slice(-LIMIT),
   );
+}
+
+/** Marks each page load, so a report shows where Android reloaded the page. */
+function logPageLoad(): void {
+  const navigation = performance.getEntriesByType('navigation')[0] as
+    | PerformanceNavigationTiming
+    | undefined;
+  logEvent('page', `${navigation?.type ?? 'load'} ${location.search || '(no options)'}`);
+}
+logPageLoad();
+
+export function clearInputLog(): void {
+  inputLog.set([]);
 }
 
 const quote = (value: string | null) => (value === null ? 'null' : JSON.stringify(value));

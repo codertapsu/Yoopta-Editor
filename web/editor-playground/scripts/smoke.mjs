@@ -378,6 +378,24 @@ async function keyboardDock() {
   );
   check('a tap at the bottom of the page while typing lands where it was aimed', opened === true);
 
+  await page
+    .locator('.debug__log')
+    .waitFor({ timeout: 2000 })
+    .catch(() => {});
+  const log = await page
+    .locator('.debug__log')
+    .innerText()
+    .catch(() => '');
+  const metrics = await page
+    .locator('.debug__metrics')
+    .innerText()
+    .catch(() => '');
+  check(
+    'the trace measured the bar against the keyboard, and logged no gap',
+    /worst/.test(metrics) && !log.includes('dock-gap'),
+    metrics.split('\n').slice(-2).join(' '),
+  );
+
   // A host that shrinks the LAYOUT viewport (Android WebViews, resizes-content).
   // The summary tap above blurred the editor, which hid the bar: focus again.
   await page.locator('.zdoc p').first().tap();
@@ -403,6 +421,30 @@ async function keyboardDock() {
     JSON.stringify(shrunk),
   );
   await page.setViewportSize(size);
+
+  // Android reloads a page when you switch apps: the session must survive it.
+  await page.locator('.zdoc p').first().tap();
+  await page.keyboard.type('xyz');
+  await page.locator('.checks li').first().getByRole('button', { name: 'Đạt' }).tap();
+  await page.reload();
+  await page.locator('.zdoc').waitFor();
+  await page.evaluate(() => {
+    document.querySelectorAll('details.panel')[1].open = true;
+  });
+  await page
+    .locator('.debug__log')
+    .waitFor({ timeout: 2000 })
+    .catch(() => {});
+  const after = await page
+    .locator('.debug__log')
+    .innerText()
+    .catch(() => '');
+  const kept = await page.locator('.checks li').first().getAttribute('data-result');
+  check(
+    'the log and the marks survive a reload, which the log records',
+    after.includes('key="x"') && /page\s+reload/.test(after) && kept === 'pass',
+    `marks: ${kept}`,
+  );
 
   check('no page errors', errors.length === 0, errors.join(' | '));
   await browser.close();

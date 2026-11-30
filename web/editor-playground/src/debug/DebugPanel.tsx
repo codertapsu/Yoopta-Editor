@@ -2,10 +2,23 @@ import { docMentionIds, docToHtml, docToText } from '@codertapsu/editor-core';
 import { useEditorState, type Editor } from '@tiptap/react';
 import { useState } from 'react';
 
+import type { DockPlacement } from '../mobile/KeyboardDock';
 import type { ViewportMetrics } from '../mobile/use-viewport';
 import { useStore } from '../store';
 import { CHECKS, checkResults, type CheckResult } from './checklist';
-import { inputLog } from './input-log';
+import { clearInputLog, inputLog } from './input-log';
+import { viewportTrace } from './viewport-trace';
+
+/** The bottom safe-area inset the browser reports (home indicator, gesture bar). */
+function safeAreaBottom(): number {
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)';
+  document.body.appendChild(probe);
+  const value = Number.parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  probe.remove();
+  return value;
+}
 
 /** Copy without the async Clipboard API, which needs a secure context (LAN is plain http). */
 function copyText(value: string): boolean {
@@ -58,8 +71,19 @@ export function Checklist() {
   );
 }
 
-export function DebugPanel({ editor, metrics }: { editor: Editor; metrics: ViewportMetrics }) {
+export function DebugPanel({
+  editor,
+  metrics,
+  placement,
+}: {
+  editor: Editor;
+  metrics: ViewportMetrics;
+  placement: DockPlacement;
+}) {
   const events = useStore(inputLog);
+  const trace = useStore(viewportTrace);
+  const gaps = trace.flatMap((sample) => (sample.gap === null ? [] : [sample.gap]));
+  const worstGap = gaps.reduce((worst, gap) => (Math.abs(gap) > Math.abs(worst) ? gap : worst), 0);
   const results = useStore(checkResults);
   const [copied, setCopied] = useState<string | null>(null);
   const doc = useEditorState({ editor, selector: ({ editor: e }) => e.getJSON() });
@@ -69,11 +93,14 @@ export function DebugPanel({ editor, metrics }: { editor: Editor; metrics: Viewp
       {
         when: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        viewport: metrics,
+        options: { search: location.search, dock: placement },
+        viewport: { ...metrics, safeAreaBottom: safeAreaBottom() },
+        virtualKeyboardApi: 'virtualKeyboard' in navigator,
         checks: results,
         text: docToText(doc),
         mentions: docMentionIds(doc),
         events: events.slice(-40),
+        viewportTrace: trace,
         doc,
       },
       null,
@@ -91,7 +118,13 @@ export function DebugPanel({ editor, metrics }: { editor: Editor; metrics: Viewp
         </dd>
         <dt>keyboard</dt>
         <dd>
-          {metrics.keyboardOpen ? 'open' : 'closed'} · inset {metrics.inset}px
+          {metrics.keyboardOpen ? 'open' : 'closed'} · inset {metrics.inset.toFixed(1)}px
+        </dd>
+        <dt>bar vs keyboard</dt>
+        <dd>
+          {gaps.length === 0
+            ? 'not measured yet'
+            : `worst ${worstGap.toFixed(1)}px over ${gaps.length} samples (+ gap, − overlap)`}
         </dd>
         <dt>pointer</dt>
         <dd>{metrics.coarsePointer ? 'coarse (touch)' : 'fine'}</dd>
@@ -106,6 +139,16 @@ export function DebugPanel({ editor, metrics }: { editor: Editor; metrics: Viewp
           )
         }>
         Sao chép báo cáo
+      </button>
+      <button
+        type="button"
+        className="debug__copy"
+        onClick={() => {
+          clearInputLog();
+          viewportTrace.set([]);
+          setCopied(null);
+        }}>
+        Xoá nhật ký
       </button>
       {copied && <p className="debug__note">{copied}</p>}
 

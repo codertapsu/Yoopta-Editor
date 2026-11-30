@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { Checklist, DebugPanel } from './debug/DebugPanel';
 import { attachInputLogging, logEvent } from './debug/input-log';
+import { startViewportTrace } from './debug/viewport-trace';
 import { MentionSuggestion } from './editor/mention-suggestion';
 import { TaskToggleWithoutFocus } from './editor/task-toggle';
 import { InsertSheet } from './mobile/InsertSheet';
@@ -87,6 +88,8 @@ export function App() {
       editor.off('transaction', onTransaction);
     };
   }, [editor]);
+
+  useEffect(() => startViewportTrace(), []);
 
   const dockShown = Boolean(editor) && !sheetOpen && (focused || !metrics.coarsePointer);
   const dockCover = placement === 'keyboard' && dockShown ? DOCK_HEIGHT : 0;
@@ -177,7 +180,7 @@ export function App() {
       <details className="panel" onToggle={(event) => setDebugOpen(event.currentTarget.open)}>
         <summary>Gỡ lỗi và báo cáo</summary>
         {/* Mounted only while open: it re-renders on every keystroke. */}
-        {debugOpen && <DebugPanel editor={editor} metrics={metrics} />}
+        {debugOpen && <DebugPanel editor={editor} metrics={metrics} placement={placement} />}
       </details>
 
       {dock('keyboard')}
