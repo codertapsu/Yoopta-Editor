@@ -137,13 +137,7 @@ export function App() {
 
   const dock = (where: DockPlacement) =>
     dockShown && placement === where ? (
-      <KeyboardDock
-        editor={editor}
-        inset={metrics.inset}
-        keyboardOpen={metrics.keyboardOpen}
-        placement={where}
-        onInsert={openInsert}
-      />
+      <KeyboardDock editor={editor} placement={where} onInsert={openInsert} />
     ) : null;
 
   return (
@@ -183,7 +177,7 @@ export function App() {
       </details>
 
       {dock('keyboard')}
-      <SuggestionList bottom={metrics.inset + dockCover + 8} />
+      <SuggestionList dockCover={dockCover} />
       <InsertSheet editor={editor} open={sheetOpen} onClose={() => setSheetOpen(false)} />
     </main>
   );

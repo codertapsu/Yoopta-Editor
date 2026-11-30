@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
 import { mentionMenu } from '../editor/mention-suggestion';
 import { useStore } from '../store';
+import { followKeyboard } from './keyboard';
 
 /**
  * The @mention list, docked just above the keyboard dock instead of floating
@@ -9,12 +11,17 @@ import { useStore } from '../store';
  * focus; the CLICK selects, so a finger that starts scrolling the list never
  * picks a name by accident.
  */
-export function SuggestionList({ bottom }: { bottom: number }) {
+export function SuggestionList({ dockCover }: { dockCover: number }) {
   const menu = useStore(mentionMenu);
   if (!menu.open) return null;
 
   return createPortal(
-    <ul className="suggest" role="listbox" aria-label="Nhắc tên" style={{ bottom }}>
+    <ul
+      ref={followKeyboard}
+      className="suggest"
+      role="listbox"
+      aria-label="Nhắc tên"
+      style={{ '--dock-cover': `${dockCover}px` } as CSSProperties}>
       {menu.items.map((member, index) => (
         <li key={member.id} role="option" aria-selected={index === menu.index}>
           <button

@@ -265,7 +265,13 @@ button {
 
 /* --- keyboard dock --------------------------------------------------------- */
 
+/* The shell carries the bar's colour and position; the row inside scrolls. */
 .dock {
+  background: var(--dock);
+  border-top: 1px solid var(--line);
+}
+
+.dock__row {
   display: flex;
   align-items: center;
   gap: 2px;
@@ -274,26 +280,38 @@ button {
   scrollbar-width: none;
   height: 56px;
   padding: 0 6px;
-  background: var(--dock);
-  border-top: 1px solid var(--line);
 }
 
-.dock::-webkit-scrollbar {
+.dock__row::-webkit-scrollbar {
   display: none;
 }
 
+/* Lifted onto the keyboard by --kb-inset, which followKeyboard sets in the
+   viewport event itself. */
 .dock--keyboard {
   position: fixed;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: 30;
+  transform: translate3d(0, calc(-1 * var(--kb-inset, 0px)), 0);
   will-change: transform;
 }
 
-/* With the keyboard down, stay clear of the home indicator. */
-.dock--keyboard.dock--resting {
-  height: calc(56px + env(safe-area-inset-bottom));
+/* The bar's colour runs on below it, behind the keyboard: a late frame or a
+   fraction of a pixel then shows as bar, never as a strip of page. */
+.dock--keyboard::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 48px;
+  background: var(--dock);
+}
+
+/* With the keyboard down, stay clear of the home indicator / gesture bar. */
+.dock--keyboard[data-keyboard='closed'] {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -337,10 +355,13 @@ button {
 
 /* --- @mention list ----------------------------------------------------------- */
 
+/* Just above the dock, lifted with it: same --kb-inset, same frame. */
 .suggest {
   position: fixed;
   left: 8px;
   right: 8px;
+  bottom: calc(var(--dock-cover, 0px) + 8px);
+  transform: translate3d(0, calc(-1 * var(--kb-inset, 0px)), 0);
   z-index: 31;
   max-height: 40vh;
   overflow-y: auto;

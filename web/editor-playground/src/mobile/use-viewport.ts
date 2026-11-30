@@ -1,60 +1,53 @@
 import { useEffect, useState } from 'react';
 
+import { keyboardState, onKeyboardChange, type KeyboardState } from './keyboard';
+
 export interface ViewportMetrics {
   innerHeight: number;
   /** visualViewport height: what is left above the on-screen keyboard */
   height: number;
   offsetTop: number;
-  /** pixels the keyboard covers at the bottom of the layout viewport */
+  /** CSS px the keyboard covers at the bottom of the layout viewport */
   inset: number;
   keyboardOpen: boolean;
   coarsePointer: boolean;
 }
 
-// A keyboard is taller than this; smaller insets are browser chrome moving.
-const KEYBOARD_MIN_PX = 120;
+const coarsePointer = () => window.matchMedia('(pointer: coarse)').matches;
 
-function read(): ViewportMetrics {
-  const viewport = window.visualViewport;
-  const height = viewport?.height ?? window.innerHeight;
-  const offsetTop = viewport?.offsetTop ?? 0;
-  const inset = Math.max(0, Math.round(window.innerHeight - height - offsetTop));
-
-  return {
-    innerHeight: window.innerHeight,
-    height: Math.round(height),
-    offsetTop: Math.round(offsetTop),
-    inset,
-    keyboardOpen: inset > KEYBOARD_MIN_PX,
-    coarsePointer: window.matchMedia('(pointer: coarse)').matches,
-  };
-}
+const toMetrics = (state: KeyboardState): ViewportMetrics => ({
+  innerHeight: state.innerHeight,
+  height: state.height,
+  offsetTop: state.offsetTop,
+  inset: state.inset,
+  keyboardOpen: state.open,
+  coarsePointer: coarsePointer(),
+});
 
 /**
- * Tracks the visual viewport. iOS never shrinks the layout viewport for the
- * keyboard — only the visual one — so a fixed toolbar must be lifted by the
- * difference. Android WebViews mostly resize the layout viewport instead
- * (inset ~0). Updates are batched to one per frame.
+ * The keyboard for what React lays out: page padding, scroll margins, the debug
+ * panel. The bars that sit on the keyboard follow it directly (followKeyboard),
+ * so this can settle: an open/close lands at once, other changes after a pause.
+ * Re-rendering the page on every frame of a scroll costs low-end Android dearly.
  */
 export function useViewportMetrics(): ViewportMetrics {
-  const [metrics, setMetrics] = useState(read);
+  const [metrics, setMetrics] = useState(() => toMetrics(keyboardState()));
 
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setMetrics(read()));
-    };
-    const viewport = window.visualViewport;
-
-    viewport?.addEventListener('resize', update);
-    viewport?.addEventListener('scroll', update);
-    window.addEventListener('resize', update);
+    let timer = 0;
+    let open = keyboardState().open;
+    const unsubscribe = onKeyboardChange((state) => {
+      window.clearTimeout(timer);
+      if (state.open !== open) {
+        open = state.open;
+        setMetrics(toMetrics(state));
+        return;
+      }
+      timer = window.setTimeout(() => setMetrics(toMetrics(state)), 150);
+    });
     return () => {
-      cancelAnimationFrame(frame);
-      viewport?.removeEventListener('resize', update);
-      viewport?.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      window.clearTimeout(timer);
+      unsubscribe();
     };
   }, []);
 

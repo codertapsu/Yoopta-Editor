@@ -48,9 +48,10 @@ async function launch(browserType) {
   }
 }
 
-async function open(browserType, device) {
+async function open(browserType, device, initScript) {
   const browser = await launch(browserType);
   const context = await browser.newContext({ ...devices[device], locale: 'vi-VN' });
+  if (initScript) await context.addInitScript(initScript);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -276,7 +277,126 @@ async function webkitPhone() {
   await browser.close();
 }
 
+/**
+ * Runs in the page before the app: a visualViewport that reports what the test
+ * sets — a keyboard of some height, a panned viewport — and otherwise passes
+ * the real one through, events included.
+ */
+function stubVisualViewport() {
+  const real = window.visualViewport;
+  const fake = new EventTarget();
+  let override = null;
+  for (const key of ['width', 'offsetLeft', 'pageLeft', 'pageTop', 'scale']) {
+    Object.defineProperty(fake, key, { get: () => real[key] });
+  }
+  Object.defineProperty(fake, 'height', { get: () => override?.height ?? real.height });
+  Object.defineProperty(fake, 'offsetTop', { get: () => override?.offsetTop ?? real.offsetTop });
+  for (const type of ['resize', 'scroll']) {
+    real.addEventListener(type, () => fake.dispatchEvent(new Event(type)));
+  }
+  Object.defineProperty(window, 'visualViewport', { configurable: true, get: () => fake });
+  window.setKeyboard = (height, offsetTop = 0) => {
+    override = height === null ? null : { height, offsetTop };
+    fake.dispatchEvent(new Event('resize'));
+  };
+}
+
+async function keyboardDock() {
+  console.log('Chromium · Pixel 7 · the dock on the keyboard (stubbed visual viewport)');
+  const { browser, page, errors } = await open(chromium, 'Pixel 7', stubVisualViewport);
+
+  // Raise a keyboard of `keyboard` px with the view panned by `pan`, and read
+  // the bar back in the same task: it must already be in place, unrounded.
+  const raise = (keyboard, pan = 0) =>
+    page.evaluate(
+      ([height, offsetTop]) => {
+        window.setKeyboard(height === null ? null : innerHeight - height, offsetTop);
+        const dock = document.querySelector('.dock--keyboard');
+        const viewport = window.visualViewport;
+        return {
+          bottom: dock ? dock.getBoundingClientRect().bottom : null,
+          keyboardTop: viewport.offsetTop + viewport.height,
+          state: dock?.dataset.keyboard ?? null,
+        };
+      },
+      [keyboard, pan],
+    );
+  const flush = (r) => r.bottom !== null && Math.abs(r.bottom - r.keyboardTop) < 0.01;
+
+  await page.locator('.zdoc p').first().tap();
+  await page.locator('.dock--keyboard').waitFor();
+
+  let r = await raise(300.4);
+  check(
+    'the bar sits on the keyboard in the same frame, to the fraction of a pixel',
+    flush(r) && r.state === 'open',
+    JSON.stringify(r),
+  );
+  r = await raise(300, 120);
+  check(
+    '…and stays on it when the view is panned',
+    flush(r) && r.state === 'open',
+    JSON.stringify(r),
+  );
+  r = await raise(null);
+  check(
+    'keyboard down: the bar rests at the bottom',
+    flush(r) && r.state === 'closed',
+    JSON.stringify(r),
+  );
+
+  await raise(300);
+  await page.keyboard.type(' @');
+  await page
+    .locator('.suggest')
+    .waitFor({ timeout: 2000 })
+    .catch(() => {});
+  const listGap = () =>
+    page.evaluate(() => {
+      const list = document.querySelector('.suggest')?.getBoundingClientRect();
+      const dock = document.querySelector('.dock--keyboard')?.getBoundingClientRect();
+      return list && dock ? dock.top - list.bottom : null;
+    });
+  let gap = await listGap();
+  check('the @ list sits just above the bar', gap !== null && gap >= 0 && gap <= 10, String(gap));
+  await raise(250);
+  const moved = await listGap();
+  check(
+    '…and moves with the keyboard in the same frame',
+    moved !== null && Math.abs(moved - gap) < 0.01,
+    `${gap} → ${moved}`,
+  );
+  await page.keyboard.press('Escape');
+
+  // A host that shrinks the LAYOUT viewport (Android WebViews, resizes-content).
+  await raise(null);
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: size.width, height: size.height - 300 });
+  const shrunk = await settled(
+    () =>
+      page.evaluate(() => {
+        const dock = document.querySelector('.dock--keyboard');
+        return {
+          state: dock?.dataset.keyboard ?? null,
+          bottom: dock?.getBoundingClientRect().bottom ?? 0,
+          innerHeight,
+        };
+      }),
+    (value) => value.state === 'open',
+  );
+  check(
+    'a shrunken layout viewport counts as keyboard up, with no lift needed',
+    shrunk.state === 'open' && Math.abs(shrunk.bottom - shrunk.innerHeight) < 0.01,
+    JSON.stringify(shrunk),
+  );
+  await page.setViewportSize(size);
+
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await browser.close();
+}
+
 await chromiumPhone();
+await keyboardDock();
 await webkitPhone().catch((error) => {
   if (!missingBrowser(error)) throw error;
   console.log('  SKIP WebKit is not installed: yarn playwright install webkit');

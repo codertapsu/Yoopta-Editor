@@ -4,6 +4,7 @@ import { useState, type MouseEvent, type PointerEvent, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 
 import { insertMentionTrigger } from '../editor/mention-suggestion';
+import { followKeyboard } from './keyboard';
 
 export const DOCK_HEIGHT = 56;
 
@@ -11,9 +12,6 @@ export type DockPlacement = 'keyboard' | 'top';
 
 interface DockProps {
   editor: Editor;
-  /** px the keyboard covers; the dock is lifted by this much */
-  inset: number;
-  keyboardOpen: boolean;
   placement: DockPlacement;
   onInsert: () => void;
 }
@@ -52,7 +50,7 @@ function DockButton(props: {
  * scrollable, 44px targets. `Aa` swaps the row in place for block types, so
  * changing a block never closes the keyboard.
  */
-export function KeyboardDock({ editor, inset, keyboardOpen, placement, onInsert }: DockProps) {
+export function KeyboardDock({ editor, placement, onInsert }: DockProps) {
   const [row, setRow] = useState<'text' | 'blocks'>('text');
   const state = useEditorState({
     editor,
@@ -226,15 +224,15 @@ export function KeyboardDock({ editor, inset, keyboardOpen, placement, onInsert 
     </>
   );
 
+  // The shell sits on the keyboard (followKeyboard moves it in the viewport
+  // event itself); the row inside scrolls sideways.
   const dock = (
     <div
+      ref={placement === 'keyboard' ? followKeyboard : undefined}
       role="toolbar"
       aria-label="Định dạng"
-      className={`dock dock--${placement}${keyboardOpen ? '' : ' dock--resting'}`}
-      style={
-        placement === 'keyboard' ? { transform: `translate3d(0, ${-inset}px, 0)` } : undefined
-      }>
-      {row === 'text' ? textRow : blockRow}
+      className={`dock dock--${placement}`}>
+      <div className="dock__row">{row === 'text' ? textRow : blockRow}</div>
     </div>
   );
 
