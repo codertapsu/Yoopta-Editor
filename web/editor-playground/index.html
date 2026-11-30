@@ -2,12 +2,18 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <!-- Same as zira-client's index.html. `?iw=resizes-content` adds Chrome's
-         interactive-widget mode so the two keyboard behaviours can be compared. -->
+    <!-- On Android the keyboard resizes the page (interactive-widget=
+         resizes-content), as tested on phones: the bar then sits on the
+         keyboard without lag. Chrome honours it; WebViews that resize for the
+         keyboard already behave so. Set for Android only: iOS ignores it, and
+         Safari logs it as an unknown key. `?iw=resizes-visual` (Chrome's own
+         default), `?iw=overlays-content` or `?iw=none` compare the others. -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <script>
       (function () {
-        var mode = new URLSearchParams(location.search).get('iw');
+        var mode =
+          new URLSearchParams(location.search).get('iw') ||
+          (/Android/i.test(navigator.userAgent) ? 'resizes-content' : 'none');
         if (
           mode === 'resizes-content' ||
           mode === 'resizes-visual' ||

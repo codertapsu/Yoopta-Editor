@@ -93,7 +93,11 @@ export function DebugPanel({
       {
         when: new Date().toISOString(),
         userAgent: navigator.userAgent,
-        options: { search: location.search, dock: placement },
+        options: {
+          search: location.search,
+          dock: placement,
+          viewportMeta: document.querySelector('meta[name=viewport]')?.getAttribute('content'),
+        },
         viewport: { ...metrics, safeAreaBottom: safeAreaBottom() },
         virtualKeyboardApi: 'virtualKeyboard' in navigator,
         checks: results,

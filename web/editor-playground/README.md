@@ -31,10 +31,10 @@ one, usually `en0`). On a phone on the same Wi-Fi:
 The page imports editor-core's TypeScript source, not its build: editing
 `packages/next/core/src` reloads the phone.
 
-| Address suffix        | Effect                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `?dock=top`           | Start with the toolbar pinned to the top instead of on the keyboard — the fallback for hosts whose keyboard covers a bottom bar.                        |
-| `?iw=resizes-content` | Add `interactive-widget=resizes-content` to the viewport meta (Chrome, Android) to compare keyboard modes. `resizes-visual` and `overlays-content` too. |
+| Address suffix       | Effect                                                                                                                                                                                                                                         |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `?dock=top`          | Start with the toolbar pinned to the top instead of on the keyboard — the fallback for hosts whose keyboard covers a bottom bar.                                                                                                               |
+| `?iw=resizes-visual` | Chrome's own keyboard mode instead of the default (`interactive-widget=resizes-content`, set on Android only), to compare: only the visual viewport shrinks and the bar is lifted by script. `overlays-content` too; `none` drops the setting. |
 
 **The phone can't open it?** Both devices must be on the same network, and guest
 Wi-Fi often isolates devices. On iOS an app needs Local Network access

@@ -126,6 +126,14 @@ async function chromiumPhone() {
   const space = () => cdp.send('Input.insertText', { text: ' ' });
 
   await sampleRenders(page);
+  const meta = await page.evaluate(() =>
+    document.querySelector('meta[name=viewport]').getAttribute('content'),
+  );
+  check(
+    'by default the keyboard resizes the page on Android (interactive-widget)',
+    meta.includes('interactive-widget=resizes-content'),
+    meta,
+  );
 
   // Telex into an empty editor, placeholder showing: "Tieesng Vieejt cos daaus".
   await startEmpty(page);
