@@ -368,7 +368,20 @@ async function keyboardDock() {
   );
   await page.keyboard.press('Escape');
 
+  // A tap near the bottom while typing used to land 56px off: the page shrank
+  // when the bar hid, between the press and the click.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.locator('details.panel summary', { hasText: 'Gỡ lỗi' }).tap();
+  const opened = await settled(
+    () => page.evaluate(() => document.querySelectorAll('details.panel')[1].open),
+    (value) => value === true,
+  );
+  check('a tap at the bottom of the page while typing lands where it was aimed', opened === true);
+
   // A host that shrinks the LAYOUT viewport (Android WebViews, resizes-content).
+  // The summary tap above blurred the editor, which hid the bar: focus again.
+  await page.locator('.zdoc p').first().tap();
+  await page.locator('.dock--keyboard').waitFor();
   await raise(null);
   const size = page.viewportSize();
   await page.setViewportSize({ width: size.width, height: size.height - 300 });

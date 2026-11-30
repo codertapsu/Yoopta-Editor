@@ -73,7 +73,8 @@ It drives two emulated phones and fails on any page error:
   checkboxes.
 - Chromium again with a stubbed visual viewport: the bar must sit on the
   keyboard in the same frame, to the fraction of a pixel, also with the view
-  panned or the layout viewport shrunk (WebViews); the @ list rides above it.
+  panned or the layout viewport shrunk (WebViews); the @ list rides above it; a
+  tap at the bottom of the page while typing lands where it was aimed.
 - WebKit as an iPhone 15 covers typing, the dock and checkboxes.
 
 Without Playwright's own Chromium build it uses the installed Google Chrome;

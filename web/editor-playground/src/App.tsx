@@ -90,6 +90,10 @@ export function App() {
 
   const dockShown = Boolean(editor) && !sheetOpen && (focused || !metrics.coarsePointer);
   const dockCover = placement === 'keyboard' && dockShown ? DOCK_HEIGHT : 0;
+  // Room for the bar is kept whether or not it shows. If it followed the bar,
+  // the page would shrink when the editor blurs — in the middle of the tap that
+  // blurred it, moving the target out from under the finger.
+  const dockReserve = placement === 'keyboard' ? DOCK_HEIGHT : 0;
 
   // Keep the caret clear of the keyboard and the dock: ProseMirror scrolls the
   // selection into view, but only knows the margins it is given. They go to the
@@ -101,7 +105,7 @@ export function App() {
 
     const margin = {
       top: 24 + (placement === 'top' ? DOCK_HEIGHT : 0),
-      bottom: metrics.inset + dockCover + 24,
+      bottom: metrics.inset + dockReserve + 24,
       left: 0,
       right: 0,
     };
@@ -125,7 +129,7 @@ export function App() {
       dom.removeEventListener('compositionend', later);
       window.clearTimeout(timer);
     };
-  }, [editor, metrics.inset, metrics.keyboardOpen, dockCover, placement, focused]);
+  }, [editor, metrics.inset, metrics.keyboardOpen, dockReserve, placement, focused]);
 
   if (!editor) return null;
 
@@ -141,7 +145,7 @@ export function App() {
     ) : null;
 
   return (
-    <main className="page" style={{ paddingBottom: metrics.inset + dockCover + 32 }}>
+    <main className="page" style={{ paddingBottom: metrics.inset + dockReserve + 32 }}>
       <header className="page__header">
         <h1>Trình soạn thảo mới</h1>
         <p>
