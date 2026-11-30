@@ -1529,7 +1529,10 @@ __metadata:
     "@tiptap/pm": "npm:3.35.1"
     "@tiptap/starter-kit": "npm:3.35.1"
     "@tiptap/static-renderer": "npm:3.35.1"
+    "@tiptap/y-tiptap": "npm:3.3.1"
     typescript: "npm:6.0.3"
+    y-protocols: "npm:1.0.7"
+    yjs: "npm:13.6.29"
   peerDependencies:
     "@tiptap/core": 3.35.1
     "@tiptap/extension-details": 3.35.1
@@ -5970,6 +5973,22 @@ __metadata:
     "@tiptap/core": 3.35.1
     "@tiptap/pm": 3.35.1
   checksum: 10c0/855ad5bcedcfaae116c3a8681080829585ebdd126ea76629f879948ca5b67e1573fff58922148f84b04f327f7318a208b8d58d7931e8cd5eaa5d6d349ffb4760
+  languageName: node
+  linkType: hard
+
+"@tiptap/y-tiptap@npm:3.3.1":
+  version: 3.3.1
+  resolution: "@tiptap/y-tiptap@npm:3.3.1"
+  dependencies:
+    lib0: "npm:^0.2.100"
+    prosemirror-transform: "npm:^1.6.0"
+  peerDependencies:
+    prosemirror-model: ^1.7.1
+    prosemirror-state: ^1.2.3
+    prosemirror-view: ^1.9.10
+    y-protocols: ^1.0.1
+    yjs: ^13.6.13
+  checksum: 10c0/ae771cae7758fb54d5330da13880114619312d8fbac7efafabef1aa66a9d0bc8a5d4568c36c71684aa0dfc0134f8adbde8204bdaa4f5b8b3fec9dc420794dea8
   languageName: node
   linkType: hard
 
@@ -11808,16 +11827,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lib0@npm:^0.2.85, lib0@npm:^0.2.88, lib0@npm:^0.2.99":
-  version: 0.2.117
-  resolution: "lib0@npm:0.2.117"
+"lib0@npm:^0.2.100, lib0@npm:^0.2.85, lib0@npm:^0.2.88, lib0@npm:^0.2.99":
+  version: 0.2.120
+  resolution: "lib0@npm:0.2.120"
   dependencies:
     isomorphic.js: "npm:^0.2.4"
   bin:
     0ecdsa-generate-keypair: bin/0ecdsa-generate-keypair.js
     0gentesthtml: bin/gentesthtml.js
     0serve: bin/0serve.js
-  checksum: 10c0/d1b9205890d5d0cbd95ffdb0d6df6f9fd2c315b89e195fc9b015f3778046fb34bc12e94205ccf410a3073b836444045dcef6671fa2f6d5a7f70ebf8b6b0c0616
+  checksum: 10c0/c5f6b2073df5be17269c71651b9b7a28947ae208f511c514538d23b8895ee408568f9739eb335e00e884b8b4f6cb4f44ff8f241e907e8b1337a779349852681c
   languageName: node
   linkType: hard
 
@@ -14250,7 +14269,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"prosemirror-transform@npm:^1.0.0, prosemirror-transform@npm:^1.1.0, prosemirror-transform@npm:^1.10.2, prosemirror-transform@npm:^1.10.5, prosemirror-transform@npm:^1.12.2, prosemirror-transform@npm:^1.7.3":
+"prosemirror-transform@npm:^1.0.0, prosemirror-transform@npm:^1.1.0, prosemirror-transform@npm:^1.10.2, prosemirror-transform@npm:^1.10.5, prosemirror-transform@npm:^1.12.2, prosemirror-transform@npm:^1.6.0, prosemirror-transform@npm:^1.7.3":
   version: 1.12.7
   resolution: "prosemirror-transform@npm:1.12.7"
   dependencies:
@@ -17609,7 +17628,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"y-protocols@npm:^1.0.6, y-protocols@npm:^1.0.7":
+"y-protocols@npm:1.0.7, y-protocols@npm:^1.0.6, y-protocols@npm:^1.0.7":
   version: 1.0.7
   resolution: "y-protocols@npm:1.0.7"
   dependencies:
@@ -17686,7 +17705,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"yjs@npm:^13.6.0, yjs@npm:^13.6.29":
+"yjs@npm:13.6.29, yjs@npm:^13.6.0, yjs@npm:^13.6.29":
   version: 13.6.29
   resolution: "yjs@npm:13.6.29"
   dependencies:
