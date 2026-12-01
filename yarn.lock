@@ -1544,6 +1544,13 @@ __metadata:
     "@tiptap/pm": 3.35.1
     "@tiptap/starter-kit": 3.35.1
     "@tiptap/static-renderer": 3.35.1
+    "@tiptap/y-tiptap": 3.3.1
+    yjs: ^13.6.13
+  peerDependenciesMeta:
+    "@tiptap/y-tiptap":
+      optional: true
+    yjs:
+      optional: true
   languageName: unknown
   linkType: soft
 
