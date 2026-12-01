@@ -92,6 +92,32 @@ failed run leaves the tree clean.
 Use `--skip-build` (`yarn fork:pack:quick`) when `dist/` is already current, and
 `--dry-run` to preview.
 
+### Release tracks
+
+The scripts above build the **`yoopta`** track by default: the upstream fork,
+released from `master` as `v<upstream>-codertapsu.<revision>` into
+`dist-packages/`. `fork.config.json` can declare further **first-party** tracks
+under `tracks`, and every script takes `--track <name>`:
+
+| Track | Packages | Version | Tag | Branch | Output |
+| --- | --- | --- | --- | --- | --- |
+| `yoopta` (default) | `@yoopta/*` | `<upstream>-codertapsu.<revision>` | `v…` | `master` | `dist-packages/` |
+| `zdoc` | `@codertapsu/*` in `packages/next/` | semver from `package.json` | `zdoc-v<version>` | `next` | `dist-zdoc/` |
+
+```bash
+yarn fork:revision --track zdoc 0.2.0   # set the version of every package in the track
+git commit -am "chore(zdoc): release 0.2.0"
+yarn fork:pack --track zdoc             # build + pack into dist-zdoc/
+yarn fork:publish --track zdoc          # GitHub release zdoc-v0.2.0
+```
+
+Each track owns its tag prefix and output directory, so a `zdoc` release can never
+reuse a `v…` tag or delete `dist-packages/manifest.json`. Packing also refuses to
+run off the track's branch (`--allow-branch` overrides it for local tests): packing
+the Yoopta track from `next`, say, would bump a revision that `master` bumps too.
+The Fork release workflow has a `track` input; its revision inputs apply to the
+Yoopta track only.
+
 ---
 
 ## Syncing with upstream
