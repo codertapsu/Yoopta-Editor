@@ -1,16 +1,16 @@
 {
   "track": "zdoc",
-  "releaseTag": "zdoc-v0.3.0",
+  "releaseTag": "zdoc-v0.3.1",
   "urlStrategy": "release",
   "repository": "codertapsu/Yoopta-Editor",
-  "commit": "9c283322a3aa5b06e8f4844b5022fa445ff1ef9a",
+  "commit": "bd9a38e7a52b76f9a5951b8efaf9ccbf14e09505",
   "packages": [
     {
       "name": "@codertapsu/editor-core",
-      "version": "0.3.0",
-      "upstreamVersion": "0.3.0",
-      "tarball": "codertapsu-editor-core-0.3.0.tgz",
-      "url": "https://github.com/codertapsu/Yoopta-Editor/releases/download/zdoc-v0.3.0/codertapsu-editor-core-0.3.0.tgz"
+      "version": "0.3.1",
+      "upstreamVersion": "0.3.1",
+      "tarball": "codertapsu-editor-core-0.3.1.tgz",
+      "url": "https://github.com/codertapsu/Yoopta-Editor/releases/download/zdoc-v0.3.1/codertapsu-editor-core-0.3.1.tgz"
     }
   ]
 }
